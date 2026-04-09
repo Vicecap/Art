@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Dashboard</title>
+<style>
+    /* Loading Overlay */
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    display: none;
+}
+
+.loading-overlay.active {
+    display: flex;
+}
+
+.spinner {
+    border: 4px solid rgba(255, 255, 255, 0.1);
+    border-left-color: var(--primary-color);
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.loading-overlay p {
+    margin-top: 20px;
+    color: var(--text-primary);
+}
+
+/* Modal Styles */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.7);
+    animation: fadeIn 0.3s;
+}
+
+.modal.active {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.modal-content {
+    background-color: var(--header-bg);
+    border-radius: 12px;
+    max-width: 500px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: slideUp 0.3s;
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(50px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.modal-header {
+    padding: 20px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h2 {
+    font-size: 20px;
+    color: var(--text-primary);
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 30px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: background-color 0.2s;
+}
+
+.close-btn:hover {
+    background-color: var(--hover-bg);
+}
+
+.modal-body {
+    padding: 20px;
+}
+
+/* Connection Status */
+.connection-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px;
+    background-color: var(--sidebar-bg);
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.status-indicator {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+}
+
+.status-indicator.connected {
+    background-color: #00ff00;
+}
+
+.status-indicator.disconnected {
+    background-color: #ff0000;
+}
+
+.status-indicator.connecting {
+    background-color: #ffaa00;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+/* Buttons */
+.btn {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+}
+
+.btn-primary {
+    background-color: var(--primary-color);
+    color: #fff;
+}
+
+.btn-primary:hover {
+    background-color: var(--secondary-color);
+}
+
+.btn-secondary {
+    background-color: var(--hover-bg);
+    color: var(--text-primary);
+}
+
+.btn-secondary:hover {
+    background-color: var(--border-color);
+}
+
+.btn-danger {
+    background-color: #dc3545;
+    color: #fff;
+}
+
+.btn-danger:hover {
+    background-color: #c82333;
+}
+
+.btn-block {
+    width: 100%;
+    justify-content: center;
+}
+
+.connection-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+}
+
+/* Form Elements */
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.form-input,
+.phone-input {
+    width: 100%;
+    padding: 12px;
+    background-color: var(--search-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.form-input:focus,
+.phone-input:focus {
+    border-color: var(--primary-color);
+}
+
+.broadcast-textarea {
+    width: 100%;
+    min-height: 120px;
+    padding: 12px;
+    background-color: var(--search-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: inherit;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.broadcast-textarea:focus {
+    border-color: var(--primary-color);
+}
+
+/* Group Selector */
+.group-selector {
+    max-height: 300px;
+    overflow-y: auto;
+    background-color: var(--search-bg);
+    border-radius: 8px;
+    padding: 10px;
+}
+
+.group-checkbox {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background-color 0.2s;
+}
+
+.group-checkbox:hover {
+    background-color: var(--hover-bg);
+}
+
+.group-checkbox input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-right: 10px;
+    cursor: pointer;
+}
+
+.group-checkbox label {
+    flex: 1;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+/* Tab Navigation */
+.tab-navigation {
+    display: flex;
+    background-color: var(--sidebar-bg);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.tab-btn {
+    flex: 1;
+    padding: 15px;
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+}
+
+.tab-btn.active {
+    color: var(--primary-color);
+    border-bottom-color: var(--primary-color);
+}
+
+.tab-btn:hover {
+    background-color: var(--hover-bg);
+}
+
+/* Empty State */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    text-align: center;
+}
+
+.empty-state svg {
+    margin-bottom: 20px;
+}
+
+.empty-state h3 {
+    color: var(--text-primary);
+    margin-bottom: 10px;
+}
+
+.empty-state p {
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+/* Welcome Screen */
+.welcome-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 40px;
+    text-align: center;
+}
+
+.welcome-screen h2 {
+    margin: 20px 0 10px;
+    color: var(--text-primary);
+}
+
+.welcome-screen > p {
+    color: var(--text-secondary);
+    margin-bottom: 30px;
+    max-width: 500px;
+}
+
+.feature-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.feature-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.feature-item svg {
+    color: var(--primary-color);
+}
+
+/* Toast Notifications */
+.toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.toast {
+    background-color: var(--header-bg);
+    color: var(--text-primary);
+    padding: 15px 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 300px;
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.toast.success {
+    border-left: 4px solid #00ff00;
+}
+
+.toast.error {
+    border-left: 4px solid #ff0000;
+}
+
+.toast.info {
+    border-left: 4px solid #00a884;
+}
+
+.toast-message {
+    flex: 1;
+}
+
+/* QR Code */
+.qr-code {
+    text-align: center;
+}
+
+.qr-code h3 {
+    margin-bottom: 20px;
+    color: var(--text-primary);
+}
+
+#qrCodeImage {
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    display: inline-block;
+}
+
+#qrCodeImage img {
+    max-width: 100%;
+    height: auto;
+}
+
+.phone-pairing h3 {
+    margin-bottom: 15px;
+    color: var(--text-primary);
+}
+
+.phone-pairing .btn {
+    margin-top: 15px;
+    width: 100%;
+}
+
+/* Group Item Styles */
+.chat-item.group-item {
+    position: relative;
+}
+
+.group-participants {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+.group-link-btn {
+    position: absolute;
+    right: 60px;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.chat-item:hover .group-link-btn {
+    opacity: 1;
+}
+</style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <p>Loading...</p>
+    </div>
+
+    <!-- Connection Modal -->
+    <div class="modal" id="connectionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>WhatsApp Connection</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="connection-status" id="connectionStatus">
+                    <div class="status-indicator disconnected"></div>
+                    <span>Disconnected</span>
+                </div>
+                <div class="connection-actions">
+                    <button class="btn btn-primary" onclick="pairPhone()">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                        </svg>
+                        Pair Phone
+                    </button>
+                    <button class="btn btn-secondary" onclick="reconnect()">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path fill="currentColor" d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                        </svg>
+                        Reconnect
+                    </button>
+                    <button class="btn btn-danger" onclick="disconnect()">
+                        <svg viewBox="0 0 24 24" width="20" height="20">
+                            <path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                        </svg>
+                        Disconnect
+                    </button>
+                </div>
+                <div class="phone-pairing" id="phonePairing" style="display: none;">
+                    <h3>Enter Phone Number</h3>
+                    <input type="tel" id="phoneNumber" placeholder="+1234567890" class="phone-input">
+                    <button class="btn btn-primary" onclick="submitPhonePairing()">Submit</button>
+                </div>
+                <div class="qr-code" id="qrCode" style="display: none;">
+                    <h3>Scan QR Code</h3>
+                    <div id="qrCodeImage"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Broadcast Modal -->
+    <div class="modal" id="broadcastModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Broadcast Message</h2>
+                <button class="close-btn" onclick="closeBroadcastModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Select Groups</label>
+                    <div class="group-selector" id="groupSelector">
+                        <!-- Groups will be loaded here -->
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Message</label>
+                    <textarea id="broadcastMessage" class="broadcast-textarea" placeholder="Enter your message..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Media URL (Optional)</label>
+                    <input type="url" id="mediaUrl" class="form-input" placeholder="https://example.com/image.jpg">
+                </div>
+                <button class="btn btn-primary btn-block" onclick="sendBroadcast()">
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                        <path fill="currentColor" d="M1.101 21.757L23.8 12.028 1.101 2.3l.011 7.912 13.623 1.816-13.623 1.817-.011 7.912z"/>
+                    </svg>
+                    Send Broadcast
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="whatsapp-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <!-- Header -->
+            <div class="sidebar-header">
+                <div class="user-avatar">
+                    <img src="https://i.pravatar.cc/150?img=1" alt="User" id="userAvatar">
+                    <div class="status-indicator" id="statusIndicator"></div>
+                </div>
+                <div class="header-icons">
+                    <button class="icon-btn" title="Broadcast" onclick="openBroadcastModal()">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor" d="M17.753 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                        </svg>
+                    </button>
+                    <button class="icon-btn" title="Refresh Groups" onclick="refreshGroups()">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor" d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                        </svg>
+                    </button>
+                    <button class="icon-btn" title="Connection" onclick="openConnectionModal()">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                    </button>
+                    <button class="icon-btn" title="Menu">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor" d="M12 7a2 2 0 1 0-.001-4.001A2 2 0 0 0 12 7zm0 2a2 2 0 1 0-.001 3.999A2 2 0 0 0 12 9zm0 6a2 2 0 1 0-.001 3.999A2 2 0 0 0 12 15z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="search-container">
+                <div class="search-wrapper">
+                    <svg viewBox="0 0 24 24" width="24" height="24" class="search-icon">
+                        <path fill="currentColor" d="M15.009 13.805h-.636l-.22-.219a5.184 5.184 0 0 0 1.256-3.386 5.207 5.207 0 1 0-5.207 5.208 5.183 5.183 0 0 0 3.385-1.255l.221.22v.635l4.004 3.999 1.194-1.195-3.997-4.007zm-4.808 0a3.605 3.605 0 1 1 0-7.21 3.605 3.605 0 0 1 0 7.21z"/>
+                    </svg>
+                    <input type="text" placeholder="Search groups..." class="search-input" id="searchInput">
+                </div>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="tab-navigation">
+                <button class="tab-btn active" data-tab="groups">Groups</button>
+                <button class="tab-btn" data-tab="chats">Chats</button>
+            </div>
+
+            <!-- Chat List -->
+            <div class="chat-list" id="chatList">
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" width="100" height="100">
+                        <path fill="currentColor" opacity="0.3" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
+                    </svg>
+                    <h3>No groups found</h3>
+                    <p>Click refresh to load your WhatsApp groups</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Area -->
+        <div class="chat-area">
+            <div class="welcome-screen" id="welcomeScreen">
+                <svg viewBox="0 0 303 172" width="360" height="205">
+                    <path fill="#00a884" opacity="0.1" d="M141 24a38 38 0 1 0 0 76 38 38 0 0 0 0-76zm0 66c-15.5 0-28-12.5-28-28s12.5-28 28-28 28 12.5 28 28-12.5 28-28 28z"/>
+                    <path fill="#00a884" opacity="0.1" d="M141 24a38 38 0 1 0 0 76 38 38 0 0 0 0-76zm0 66c-15.5 0-28-12.5-28-28s12.5-28 28-28 28 12.5 28 28-12.5 28-28 28z"/>
+                </svg>
+                <h2>WhatsApp Business Dashboard</h2>
+                <p>Select a group to start messaging or send broadcast messages to multiple groups at once</p>
+                <div class="feature-list">
+                    <div class="feature-item">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                        <span>Manage multiple groups</span>
+                    </div>
+                    <div class="feature-item">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                        <span>Broadcast messages</span>
+                    </div>
+                    <div class="feature-item">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                        <span>Real-time messaging</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Header (hidden initially) -->
+            <div class="chat-area-header" id="chatHeader" style="display: none;">
+                <div class="contact-info">
+                    <div class="contact-avatar">
+                        <img src="https://i.pravatar.cc/150?img=2" alt="Contact" id="currentGroupAvatar">
+                    </div>
+                    <div class="contact-details">
+                        <h3 class="contact-name" id="currentGroupName">Group Name</h3>
+                        <span class="contact-status" id="currentGroupParticipants">0 participants</span>
+                    </div>
+                </div>
+                <div class="chat-actions">
+                    <button class="icon-btn" title="Group Info" onclick="showGroupInfo()">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+                        </svg>
+                    </button>
+                    <button class="icon-btn" title="Get Invite Link" onclick="getGroupLink()">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor" d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Messages Container (hidden initially) -->
+            <div class="messages-container" id="messagesContainer" style="display: none;">
+                <!-- Messages will be loaded here -->
+            </div>
+
+            <!-- Message Input (hidden initially) -->
+            <div class="message-input-container" id="messageInputContainer" style="display: none;">
+                <button class="icon-btn emoji-btn" title="Emoji">
+                    <svg viewBox="0 0 24 24" width="24" height="24">
+                        <path fill="currentColor" d="M9.153 11.603c.795 0 1.439-.879 1.439-1.962s-.644-1.962-1.439-1.962-1.439.879-1.439 1.962.644 1.962 1.439 1.962zm-3.204 1.362c-.026-.307-.131 5.218 6.063 5.551 6.066-.25 6.066-5.551 6.066-5.551-6.078 1.416-12.129 0-12.129 0zm11.363 1.108s-.669 1.959-5.051 1.959c-3.505 0-5.388-1.164-5.607-1.959 0 0 5.912 1.055 10.658 0zM11.804 1.011C5.609 1.011.978 6.033.978 12.228s4.826 10.761 11.021 10.761S23.02 18.423 23.02 12.228c.001-6.195-5.021-11.217-11.216-11.217zM12 21.354c-5.273 0-9.381-3.886-9.381-9.159s3.942-9.548 9.215-9.548 9.548 4.275 9.548 9.548c-.001 5.272-4.109 9.159-9.382 9.159zm3.108-9.751c.795 0 1.439-.879 1.439-1.962s-.644-1.962-1.439-1.962-1.439.879-1.439 1.962.644 1.962 1.439 1.962z"/>
+                    </svg>
+                </button>
+                <button class="icon-btn attach-btn" title="Attach">
+                    <svg viewBox="0 0 24 24" width="24" height="24">
+                        <path fill="currentColor" d="M1.816 15.556v.002c0 1.502.584 2.912 1.646 3.972s2.472 1.647 3.974 1.647a5.58 5.58 0 0 0 3.972-1.645l9.547-9.548c.769-.768 1.147-1.767 1.058-2.817-.079-.968-.548-1.927-1.319-2.698-1.594-1.592-4.068-1.711-5.517-.262l-7.916 7.915c-.881.881-.792 2.25.214 3.261.959.958 2.423 1.053 3.263.215l5.511-5.512c.28-.28.267-.722.053-.936l-.244-.244c-.191-.191-.567-.349-.957.04l-5.506 5.506c-.18.18-.635.127-.976-.214-.098-.097-.576-.613-.213-.973l7.915-7.917c.818-.817 2.267-.699 3.23.262.5.501.802 1.1.849 1.685.051.573-.156 1.111-.589 1.543l-9.547 9.549a3.97 3.97 0 0 1-2.829 1.171 3.975 3.975 0 0 1-2.83-1.173 3.973 3.973 0 0 1-1.172-2.828c0-1.071.415-2.076 1.172-2.83l7.209-7.211c.157-.157.264-.579.028-.814L11.5 4.36a.572.572 0 0 0-.834.018l-7.205 7.207a5.577 5.577 0 0 0-1.645 3.971z"/>
+                    </svg>
+                </button>
+                <div class="input-wrapper">
+                    <input type="text" placeholder="Type a message" class="message-input" id="messageInput">
+                </div>
+                <button class="icon-btn send-btn" id="sendBtn" title="Send">
+                    <svg viewBox="0 0 24 24" width="24" height="24">
+                        <path fill="currentColor" d="M1.101 21.757L23.8 12.028 1.101 2.3l.011 7.912 13.623 1.816-13.623 1.817-.011 7.912z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>// API Configuration
+const API_BASE_URL = 'http://145.223.69.146:2000/api';
+
+// Global State
+let currentGroups = [];
+let selectedGroup = null;
+let connectionStatus = 'disconnected';
+let statusCheckInterval = null;
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    checkHealth();
+    checkStatus();
+    setupEventListeners();
+    startStatusPolling();
+});
+
+// Setup Event Listeners
+function setupEventListeners() {
+    const sendBtn = document.getElementById('sendBtn');
+    const messageInput = document.getElementById('messageInput');
+    const searchInput = document.getElementById('searchInput');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+
+    if (sendBtn) {
+        sendBtn.addEventListener('click', sendMessage);
+    }
+
+    if (messageInput) {
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', handleSearch);
+    }
+
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            tabBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const tab = btn.dataset.tab;
+            if (tab === 'groups') {
+                loadGroups();
+            }
+        });
+    });
+}
+
+// API Functions
+async function apiRequest(endpoint, options = {}) {
+    showLoading();
+    try {
+        const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            },
+            ...options
+        });
+
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(data.message || 'API request failed');
+        }
+
+        return data;
+    } catch (error) {
+        console.error('API Error:', error);
+        showToast(error.message, 'error');
+        throw error;
+    } finally {
+        hideLoading();
+    }
+}
+
+async function checkHealth() {
+    try {
+        const data = await fetch(`${API_BASE_URL}/healthz`).then(r => r.json());
+        console.log('Health check:', data);
+        if (data.status === 'ok') {
+            showToast('Server is healthy', 'success');
+        }
+    } catch (error) {
+        showToast('Server connection failed', 'error');
+    }
+}
+
+async function checkStatus() {
+    try {
+        const data = await apiRequest('/whatsapp/status');
+        updateConnectionStatus(data.status || 'disconnected');
+        return data;
+    } catch (error) {
+        updateConnectionStatus('disconnected');
+    }
+}
+
+async function loadGroups() {
+    try {
+        const data = await apiRequest('/whatsapp/groups');
+        currentGroups = data.groups || [];
+        renderGroups(currentGroups);
+        showToast(`Loaded ${currentGroups.length} groups`, 'success');
+    } catch (error) {
+        renderGroups([]);
+    }
+}
+
+async function refreshGroups() {
+    try {
+        const data = await apiRequest('/whatsapp/groups/refresh', {
+            method: 'POST'
+        });
+        showToast('Groups refreshed successfully', 'success');
+        loadGroups();
+    } catch (error) {
+        showToast('Failed to refresh groups', 'error');
+    }
+}
+
+async function getGroupLink() {
+    if (!selectedGroup) {
+        showToast('No group selected', 'error');
+        return;
+    }
+
+    try {
+        const data = await apiRequest('/whatsapp/groups/links', {
+            method: 'POST',
+            body: JSON.stringify({
+                groupIds: [selectedGroup.id]
+            })
+        });
+
+        if (data.links && data.links.length > 0) {
+            const link = data.links[0].inviteLink;
+            navigator.clipboard.writeText(link);
+            showToast('Invite link copied to clipboard!', 'success');
+        }
+    } catch (error) {
+        showToast('Failed to get group link', 'error');
+    }
+}
+
+async function sendBroadcast() {
+    const message = document.getElementById('broadcastMessage').value.trim();
+    const mediaUrl = document.getElementById('mediaUrl').value.trim();
+    const selectedGroups = Array.from(document.querySelectorAll('.group-checkbox input:checked'))
+        .map(cb => cb.value);
+
+    if (!message) {
+        showToast('Please enter a message', 'error');
+        return;
+    }
+
+    if (selectedGroups.length === 0) {
+        showToast('Please select at least one group', 'error');
+        return;
+    }
+
+    try {
+        const payload = {
+            groupIds: selectedGroups,
+            message: message
+        };
+
+        if (mediaUrl) {
+            payload.mediaUrl = mediaUrl;
+        }
+
+        await apiRequest('/whatsapp/broadcast', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+        });
+
+        showToast(`Broadcast sent to ${selectedGroups.length} groups`, 'success');
+        closeBroadcastModal();
+    } catch (error) {
+        showToast('Failed to send broadcast', 'error');
+    }
+}
+
+async function pairPhone() {
+    document.getElementById('phonePairing').style.display = 'block';
+}
+
+async function submitPhonePairing() {
+    const phoneNumber = document.getElementById('phoneNumber').value.trim();
+    
+    if (!phoneNumber) {
+        showToast('Please enter a phone number', 'error');
+        return;
+    }
+
+    try {
+        const data = await apiRequest('/whatsapp/pair-phone', {
+            method: 'POST',
+            body: JSON.stringify({ phoneNumber })
+        });
+
+        if (data.qrCode) {
+            document.getElementById('phonePairing').style.display = 'none';
+            document.getElementById('qrCode').style.display = 'block';
+            document.getElementById('qrCodeImage').innerHTML = `<img src="${data.qrCode}" alt="QR Code">`;
+            showToast('Scan QR code with WhatsApp', 'info');
+        }
+    } catch (error) {
+        showToast('Failed to pair phone', 'error');
+    }
+}
+
+async function reconnect() {
+    try {
+        await apiRequest('/whatsapp/reconnect', {
+            method: 'POST'
+        });
+        showToast('Reconnecting...', 'info');
+        setTimeout(checkStatus, 2000);
+    } catch (error) {
+        showToast('Failed to reconnect', 'error');
+    }
+}
+
+async function disconnect() {
+    if (!confirm('Are you sure you want to disconnect?')) {
+        return;
+    }
+
+    try {
+        await apiRequest('/whatsapp/disconnect', {
+            method: 'POST'
+        });
+        showToast('Disconnected successfully', 'success');
+        updateConnectionStatus('disconnected');
+        closeModal();
+    } catch (error) {
+        showToast('Failed to disconnect', 'error');
+    }
+}
+
+// UI Functions
+function renderGroups(groups) {
+    const chatList = document.getElementById('chatList');
+    
+    if (groups.length === 0) {
+        chatList.innerHTML = `
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" width="100" height="100">
+                    <path fill="currentColor" opacity="0.3" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
+                </svg>
+                <h3>No groups found</h3>
+                <p>Click refresh to load your WhatsApp groups</p>
+            </div>
+        `;
+        return;
+    }
+
+    chatList.innerHTML = groups.map(group => `
+        <div class="chat-item group-item" onclick="selectGroup('${group.id}')">
+            <div class="chat-avatar">
+                <img src="${group.profilePicture || 'https://i.pravatar.cc/150?img=' + Math.floor(Math.random() * 70)}" alt="${group.name}">
+            </div>
+            <div class="chat-info">
+                <div class="chat-header">
+                    <h3 class="chat-name">${escapeHtml(group.name)}</h3>
+                    <span class="chat-time">${formatTime(group.lastMessageTime)}</span>
+                </div>
+                <div class="chat-preview">
+                    <p class="group-participants">${group.participants?.length || 0} participants</p>
+                </div>
+            </div>
+            ${group.unreadCount ? `<div class="unread-badge">${group.unreadCount}</div>` : ''}
+        </div>
+    `).join('');
+}
+
+function selectGroup(groupId) {
+    selectedGroup = currentGroups.find(g => g.id === groupId);
+    
+    if (!selectedGroup) return;
+
+    // Update UI
+    document.getElementById('welcomeScreen').style.display = 'none';
+    document.getElementById('chatHeader').style.display = 'flex';
+    document.getElementById('messagesContainer').style.display = 'block';
+    document.getElementById('messageInputContainer').style.display = 'flex';
+
+    // Update header
+    document.getElementById('currentGroupName').textContent = selectedGroup.name;
+    document.getElementById('currentGroupParticipants').textContent = 
+        `${selectedGroup.participants?.length || 0} participants`;
+    document.getElementById('currentGroupAvatar').src = 
+        selectedGroup.profilePicture || 'https://i.pravatar.cc/150?img=' + Math.floor(Math.random() * 70);
+
+    // Highlight selected
+    document.querySelectorAll('.chat-item').forEach(item => {
+        item.classList.remove('active');
+    });
+    event.currentTarget.classList.add('active');
+
+    // Load messages (simulated for now)
+    loadGroupMessages(groupId);
+}
+
+function loadGroupMessages(groupId) {
+    const container = document.getElementById('messagesContainer');
+    container.innerHTML = `
+        <div class="date-divider">
+            <span>Today</span>
+        </div>
+        <div class="message received">
+            <div class="message-content">
+                <p>Welcome to ${selectedGroup.name}!</p>
+                <span class="message-time">${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>
+            </div>
+        </div>
+    `;
+    container.scrollTop = container.scrollHeight;
+}
+
+function sendMessage() {
+    const input = document.getElementById('messageInput');
+    const message = input.value.trim();
+    
+    if (!message || !selectedGroup) return;
+
+    const container = document.getElementById('messagesContainer');
+    const messageDiv = document.createElement('div');
+    messageDiv.className = 'message sent';
+    messageDiv.innerHTML = `
+        <div class="message-content">
+            <p>${escapeHtml(message)}</p>
+            <span class="message-time">
+                ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                <svg viewBox="0 0 16 15" width="16" height="15" class="message-status-read">
+                    <path fill="currentColor" d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.319.319 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512zm-4.1 0l-.478-.372a.365.365 0 0 0-.51.063L4.566 9.879a.32.32 0 0 1-.484.033L1.891 7.769a.366.366 0 0 0-.515.006l-.423.433a.364.364 0 0 0 .006.514l3.258 3.185c.143.14.361.125.484-.033l6.272-8.048a.365.365 0 0 0-.063-.51z"/>
+                </svg>
+            </span>
+        </div>
+    `;
+    
+    container.appendChild(messageDiv);
+    container.scrollTop = container.scrollHeight;
+    input.value = '';
+}
+
+function handleSearch(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    const filtered = currentGroups.filter(group => 
+        group.name.toLowerCase().includes(searchTerm)
+    );
+    renderGroups(filtered);
+}
+
+function updateConnectionStatus(status) {
+    connectionStatus = status;
+    const indicator = document.getElementById('statusIndicator');
+    const statusText = document.querySelector('.connection-status span');
+    const statusDot = document.querySelector('.connection-status .status-indicator');
+
+    if (indicator) {
+        indicator.className = 'status-indicator';
+        if (status === 'connected') {
+            indicator.classList.add('connected');
+            if (statusText) statusText.textContent = 'Connected';
+            if (statusDot) statusDot.className = 'status-indicator connected';
+        } else if (status === 'connecting') {
+            indicator.classList.add('connecting');
+            if (statusText) statusText.textContent = 'Connecting...';
+            if (statusDot) statusDot.className = 'status-indicator connecting';
+        } else {
+            indicator.classList.add('disconnected');
+            if (statusText) statusText.textContent = 'Disconnected';
+            if (statusDot) statusDot.className = 'status-indicator disconnected';
+        }
+    }
+}
+
+function startStatusPolling() {
+    statusCheckInterval = setInterval(checkStatus, 10000); // Check every 10 seconds
+}
+
+// Modal Functions
+function openConnectionModal() {
+    document.getElementById('connectionModal').classList.add('active');
+    checkStatus();
+}
+
+function closeModal() {
+    document.getElementById('connectionModal').classList.remove('active');
+    document.getElementById('phonePairing').style.display = 'none';
+    document.getElementById('qrCode').style.display = 'none';
+}
+
+function openBroadcastModal() {
+    const modal = document.getElementById('broadcastModal');
+    modal.classList.add('active');
+    
+    // Populate group selector
+    const selector = document.getElementById('groupSelector');
+    selector.innerHTML = currentGroups.map(group => `
+        <div class="group-checkbox">
+            <input type="checkbox" id="group-${group.id}" value="${group.id}">
+            <label for="group-${group.id}">${escapeHtml(group.name)}</label>
+        </div>
+    `).join('');
+}
+
+function closeBroadcastModal() {
+    document.getElementById('broadcastModal').classList.remove('active');
+    document.getElementById('broadcastMessage').value = '';
+    document.getElementById('mediaUrl').value = '';
+}
+
+function showGroupInfo() {
+    if (!selectedGroup) return;
+    
+    const info = `
+Group: ${selectedGroup.name}
+Participants: ${selectedGroup.participants?.length || 0}
+ID: ${selectedGroup.id}
+    `;
+    
+    alert(info);
+}
+
+// Utility Functions
+function showLoading() {
+    document.getElementById('loadingOverlay').classList.add('active');
+}
+
+function hideLoading() {
+    document.getElementById('loadingOverlay').classList.remove('active');
+}
+
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `
+        <div class="toast-message">${escapeHtml(message)}</div>
+    `;
+    
+    container.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.style.animation = 'slideOut 0.3s ease-out';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function formatTime(timestamp) {
+    if (!timestamp) return '';
+    const date = new Date(timestamp);
+    const now = new Date();
+    
+    if (date.toDateString() === now.toDateString()) {
+        return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    } else {
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+}
+
+// Add slideOut animation to CSS
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes slideOut {
+        to {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+    }
+`;
+document.head.appendChild(style);</script>
+</body>
+</html>
